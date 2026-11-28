@@ -1,0 +1,332 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Scan Attendance QR";
+    var antiForgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+
+<div class="row justify-content-center px-1">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-6">
+        <div class="sa-card p-3 p-sm-4 text-center">
+            <h2 class="sa-page-title mb-1">Scan Attendance QR</h2>
+            <p class="text-muted small mb-3">
+                Point your phone camera at the live QR code displayed by your faculty.
+            </p>
+
+            <div id="scanFeedback" class="alert d-none text-start small" role="alert"></div>
+
+            <div id="httpsSwitchBox" class="alert alert-warning d-none text-start small mb-3" role="alert">
+                <div class="fw-semibold mb-1">Live camera requires HTTPS</div>
+                <p class="mb-2">
+                    You opened this page over plain HTTP, so your browser blocks live camera access.
+                    Open the secure HTTPS link below (or use <strong>Scan from photo</strong> / manual token):
+                </p>
+                <a id="httpsSwitchLink" href="#" class="btn btn-sm btn-warning fw-semibold">
+                    Reopen on HTTPS (Port 7254)
+                </a>
+            </div>
+
+            <div id="readerWrap" class="mx-auto mb-3 rounded-3 overflow-hidden border bg-light position-relative"
+                 style="width: 100%; max-width: 340px; min-height: 220px;">
+                <div id="reader" class="w-100"></div>
+                <div id="readerPlaceholder"
+                     class="d-flex flex-column justify-content-center align-items-center text-muted small p-3"
+                     style="min-height: 220px;">
+                    <div class="fw-semibold mb-1">Camera Preview</div>
+                    <div>Tap <strong>Start Camera</strong> below to scan live QR, or use <strong>Scan from photo</strong>.</div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-center flex-wrap gap-2 mb-3">
+                <button type="button" id="startCameraBtn" class="btn btn-primary">Start Camera</button>
+                <button type="button" id="photoScanBtn" class="btn btn-outline-primary">Scan from photo</button>
+                <input type="file" id="cameraPhotoInput" accept="image/*" capture="environment" class="d-none" />
+                <button type="button" id="stopCameraBtn" class="btn btn-outline-secondary d-none">Stop Camera</button>
+                <button type="button" id="retryScanBtn" class="btn btn-outline-primary d-none">Scan Again</button>
+            </div>
+
+            <div class="border-top pt-3 mt-3 text-start">
+                <label class="form-label small fw-semibold text-muted mb-1" for="manualTokenInput">
+                    Camera unavailable? Enter QR code token manually
+                </label>
+                <form id="manualScanForm" class="d-flex gap-2">
+                    <input type="text" id="manualTokenInput" class="form-control form-control-sm"
+                           placeholder="Paste live QR token..." maxlength="512" required />
+                    <button type="submit" id="manualSubmitBtn" class="btn btn-sm btn-primary text-nowrap">Submit Token</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/html5-qrcode/html5-qrcode.min.js"></script>
+    <script>
+        (function () {
+            const submitUrl = '@Url.Action("SubmitScan", "Student")';
+            const csrfToken = '@antiForgeryToken';
+            const httpsPort = 7254;
+
+            const feedback = document.getElementById('scanFeedback');
+            const httpsSwitchBox = document.getElementById('httpsSwitchBox');
+            const httpsSwitchLink = document.getElementById('httpsSwitchLink');
+            const readerEl = document.getElementById('reader');
+            const readerPlaceholder = document.getElementById('readerPlaceholder');
+            const startBtn = document.getElementById('startCameraBtn');
+            const photoScanBtn = document.getElementById('photoScanBtn');
+            const cameraPhotoInput = document.getElementById('cameraPhotoInput');
+            const stopBtn = document.getElementById('stopCameraBtn');
+            const retryBtn = document.getElementById('retryScanBtn');
+            const manualForm = document.getElementById('manualScanForm');
+            const manualInput = document.getElementById('manualTokenInput');
+            const manualSubmitBtn = document.getElementById('manualSubmitBtn');
+
+            let html5QrCode = null;
+            let isSubmitting = false;
+            let hasSucceeded = false;
+            let isScanning = false;
+
+            function showFeedback(message, type) {
+                feedback.className = 'alert text-start small alert-' + type;
+                feedback.textContent = message;
+                feedback.classList.remove('d-none');
+            }
+
+            function hideFeedback() {
+                feedback.classList.add('d-none');
+            }
+
+            function stopAllVideoTracks() {
+                const videos = readerEl.querySelectorAll('video');
+                videos.forEach(function (video) {
+                    if (video.srcObject && typeof video.srcObject.getTracks === 'function') {
+                        video.srcObject.getTracks().forEach(function (track) {
+                            try { track.stop(); } catch { }
+                        });
+                        video.srcObject = null;
+                    }
+                });
+            }
+
+            function configureVideoElements() {
+                const videos = readerEl.querySelectorAll('video');
+                videos.forEach(function (video) {
+                    video.setAttribute('playsinline', '');
+                    video.setAttribute('webkit-playsinline', '');
+                    video.muted = true;
+                });
+            }
+
+            function buildFriendlyCameraError(err) {
+                const name = (err && err.name) ? err.name : '';
+                const msg = (err && err.message) ? err.message : String(err || '');
+
+                if (name === 'NotAllowedError' || /permission|denied/i.test(msg)) {
+                    return 'Camera permission denied. In Chrome, tap the lock/tune icon left of the address bar -> Permissions -> Camera -> Allow, then reload this page.';
+                }
+                if (name === 'NotFoundError' || /not found|no device/i.test(msg)) {
+                    return 'No camera was found on this device. Please use "Scan from photo" or enter the token manually below.';
+                }
+                if (name === 'NotReadableError' || /not readable|in use|could not start/i.test(msg)) {
+                    return 'Camera is currently in use by another app. Close other camera apps and tap Start Camera again.';
+                }
+                if (name === 'OverconstrainedError') {
+                    return 'Rear camera settings are not supported on this device. Try "Scan from photo" or manual token entry below.';
+                }
+                if (name === 'SecurityError') {
+                    return 'Browser blocked camera access because this connection is not HTTPS. Use the HTTPS link above or "Scan from photo".';
+                }
+                return 'Could not access camera (' + (msg || name || 'unknown error') + '). Try "Scan from photo" or manual token entry below.';
+            }
+
+            async function submitToken(rawToken) {
+                if (isSubmitting || hasSucceeded) return;
+                isSubmitting = true;
+                startBtn.disabled = true;
+                photoScanBtn.disabled = true;
+                manualSubmitBtn.disabled = true;
+                showFeedback('Verifying QR token...', 'info');
+
+                try {
+                    const resp = await fetch(submitUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({ token: rawToken })
+                    });
+
+                    const data = await resp.json().catch(() => ({}));
+
+                    if (resp.ok && data.success && data.redirectUrl) {
+                        hasSucceeded = true;
+                        await stopCamera();
+                        showFeedback(data.message || 'Attendance marked successfully! Redirecting...', 'success');
+                        window.location.href = data.redirectUrl;
+                        return;
+                    }
+
+                    showFeedback(data.message || 'Unable to mark attendance. Please scan a fresh QR code.', 'danger');
+                    if (window.isSecureContext && navigator.mediaDevices) {
+                        retryBtn.classList.remove('d-none');
+                    }
+                } catch {
+                    showFeedback('Network error while verifying QR code. Please check your connection and try again.', 'danger');
+                    if (window.isSecureContext && navigator.mediaDevices) {
+                        retryBtn.classList.remove('d-none');
+                    }
+                } finally {
+                    isSubmitting = false;
+                    if (!hasSucceeded) {
+                        startBtn.disabled = false;
+                        photoScanBtn.disabled = false;
+                        manualSubmitBtn.disabled = false;
+                    }
+                }
+            }
+
+            async function stopCamera() {
+                if (html5QrCode && isScanning) {
+                    try {
+                        await html5QrCode.stop();
+                    } catch {
+                        // ignore stop error
+                    }
+                    isScanning = false;
+                }
+                stopAllVideoTracks();
+                stopBtn.classList.add('d-none');
+                if (window.isSecureContext && navigator.mediaDevices) {
+                    startBtn.classList.remove('d-none');
+                }
+                readerPlaceholder.classList.remove('d-none');
+            }
+
+            async function startCamera() {
+                if (hasSucceeded || isSubmitting) return;
+                hideFeedback();
+                retryBtn.classList.add('d-none');
+
+                if (typeof Html5Qrcode === 'undefined') {
+                    showFeedback('QR scanner library could not load. Please check your internet connection or use manual entry below.', 'warning');
+                    return;
+                }
+
+                if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    const httpsUrl = 'https://' + window.location.hostname + ':' + httpsPort + window.location.pathname + window.location.search;
+                    httpsSwitchLink.href = httpsUrl;
+                    httpsSwitchBox.classList.remove('d-none');
+                    startBtn.classList.add('d-none');
+                    return;
+                }
+
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode('reader', {
+                        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+                    });
+                }
+
+                try {
+                    startBtn.classList.add('d-none');
+                    stopBtn.classList.remove('d-none');
+                    readerPlaceholder.classList.add('d-none');
+
+                    await html5QrCode.start(
+                        {
+                            facingMode: { ideal: 'environment' }
+                        },
+                        {
+                            fps: 20,
+                            videoConstraints: {
+                                facingMode: { ideal: 'environment' },
+                                width: { ideal: 1280 },
+                                height: { ideal: 720 }
+                            }
+                        },
+                        async function (decodedText) {
+                            if (isSubmitting || hasSucceeded) return;
+                            await stopCamera();
+                            await submitToken(decodedText);
+                        },
+                        function () {
+                            // Ignore per-frame decode misses
+                        }
+                    );
+                    isScanning = true;
+                    configureVideoElements();
+                } catch (err) {
+                    isScanning = false;
+                    stopAllVideoTracks();
+                    stopBtn.classList.add('d-none');
+                    startBtn.classList.remove('d-none');
+                    readerPlaceholder.classList.remove('d-none');
+                    showFeedback(buildFriendlyCameraError(err), 'warning');
+                }
+            }
+
+            startBtn.addEventListener('click', startCamera);
+            stopBtn.addEventListener('click', stopCamera);
+            retryBtn.addEventListener('click', startCamera);
+
+            photoScanBtn.addEventListener('click', function () {
+                if (hasSucceeded || isSubmitting) return;
+                if (typeof Html5Qrcode === 'undefined') {
+                    showFeedback('QR scanner library could not load. Please use manual token entry below.', 'warning');
+                    return;
+                }
+                cameraPhotoInput.value = '';
+                cameraPhotoInput.click();
+            });
+
+            cameraPhotoInput.addEventListener('change', async function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+
+                hideFeedback();
+                showFeedback('Reading QR from photo...', 'info');
+
+                try {
+                    if (!html5QrCode) {
+                        html5QrCode = new Html5Qrcode('reader');
+                    }
+                    if (isScanning) {
+                        await stopCamera();
+                    }
+                    const decodedText = await html5QrCode.scanFile(file, false);
+                    await submitToken(decodedText);
+                } catch {
+                    showFeedback('Could not detect a QR code in that photo. Please hold the camera steady/closer and try again, or enter the token manually.', 'danger');
+                }
+            });
+
+            manualForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const tokenVal = manualInput.value.trim();
+                if (!tokenVal) return;
+                await submitToken(tokenVal);
+            });
+
+            window.addEventListener('pagehide', function () {
+                if (html5QrCode && isScanning) {
+                    html5QrCode.stop().catch(() => { });
+                }
+                stopAllVideoTracks();
+            });
+
+            window.addEventListener('beforeunload', function () {
+                if (html5QrCode && isScanning) {
+                    html5QrCode.stop().catch(() => { });
+                }
+                stopAllVideoTracks();
+            });
+
+            if (!window.isSecureContext || !navigator.mediaDevices) {
+                const httpsUrl = 'https://' + window.location.hostname + ':' + httpsPort + window.location.pathname + window.location.search;
+                httpsSwitchLink.href = httpsUrl;
+                httpsSwitchBox.classList.remove('d-none');
+                startBtn.classList.add('d-none');
+            }
+        })();
+    </script>
+}

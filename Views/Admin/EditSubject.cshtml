@@ -1,0 +1,57 @@
+@model SmartAttendance.Models.ViewModels.SubjectFormViewModel
+@{
+    ViewData["Title"] = "Edit Subject";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="sa-card p-4 p-md-5">
+            <h2 class="sa-page-title mb-1">Edit Subject</h2>
+            <p class="text-muted mb-4">Update subject details or reassign faculty.</p>
+
+            <form asp-action="EditSubject" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CourseId" class="form-label fw-semibold"></label>
+                    <select asp-for="CourseId" asp-items="Model.Courses" class="form-select" required></select>
+                    <span asp-validation-for="CourseId" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label asp-for="Code" class="form-label fw-semibold"></label>
+                        <input asp-for="Code" class="form-control" maxlength="20" required />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-8">
+                        <label asp-for="Name" class="form-label fw-semibold"></label>
+                        <input asp-for="Name" class="form-control" maxlength="150" required />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="FacultyId" class="form-label fw-semibold"></label>
+                    <select asp-for="FacultyId" asp-items="Model.FacultyMembers" class="form-select" required></select>
+                    <span asp-validation-for="FacultyId" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Active</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">Save Changes</button>
+                    <a asp-action="Subjects" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

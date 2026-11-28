@@ -1,0 +1,40 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+}
+
+<div class="py-4">
+    <div class="sa-card p-4 p-md-5 mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-2 rounded-pill">
+                    Dynamic QR Attendance System
+                </span>
+                <h1 class="display-6 sa-page-title mb-3">
+                    Fast, Secure Classroom Attendance with Auto-Rotating QR Codes
+                </h1>
+                <p class="lead text-muted mb-4">
+                    Faculty start live attendance sessions with time-limited dynamic QR codes, and enrolled
+                    students scan directly from their device camera with duplicate and expiry protection.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg px-4">
+                        Sign In
+                    </a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg px-4">
+                        Register as Student
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="p-4 rounded-4 bg-primary bg-opacity-10 border border-primary border-opacity-25">
+                    <h5 class="sa-page-title mb-3">Three Role Portals</h5>
+                    <ul class="list-unstyled mb-0 d-grid gap-2 small">
+                        <li><strong>Admin:</strong> Manage faculty, students, courses, subjects, enrollments &amp; reports.</li>
+                        <li><strong>Faculty:</strong> Start/stop live sessions with rotating QR codes &amp; CSV exports.</li>
+                        <li><strong>Student:</strong> Scan live QR codes, confirm attendance &amp; track percentages.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

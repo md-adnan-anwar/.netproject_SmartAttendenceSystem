@@ -1,0 +1,110 @@
+@model SmartAttendance.Models.ViewModels.AdminReportsViewModel
+@{
+    ViewData["Title"] = "Attendance Reports";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Attendance Reports &amp; Statistics</h2>
+        <p class="text-muted mb-0">Filter attendance marks by student, faculty, subject, and date range.</p>
+    </div>
+    <a asp-action="Sessions" class="btn btn-outline-primary">View Sessions</a>
+</div>
+
+<div class="sa-card p-3 mb-4">
+    <form asp-action="Reports" method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Student</label>
+            <select asp-for="StudentId" asp-items="Model.Students" class="form-select">
+                <option value="">All Students</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Faculty</label>
+            <select asp-for="FacultyId" asp-items="Model.FacultyMembers" class="form-select">
+                <option value="">All Faculty</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Subject</label>
+            <select asp-for="SubjectId" asp-items="Model.Subjects" class="form-select">
+                <option value="">All Subjects</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">From</label>
+            <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">To</label>
+            <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <a asp-action="Reports" class="btn btn-outline-secondary">Reset</a>
+            <button type="submit" class="btn btn-primary">Generate Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Matching Sessions</div>
+            <div class="sa-stat-value">@Model.MatchingSessionsCount</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Marks Recorded</div>
+            <div class="sa-stat-value">@Model.TotalMarksCount / @Model.ExpectedMarksCount</div>
+            <div class="small text-muted mt-1">Present / Expected</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Overall Attendance</div>
+            <div class="sa-stat-value">@Model.OverallAttendancePercentage.ToString("0.0")%</div>
+        </div>
+    </div>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.Records.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No attendance records found</h5>
+            <p class="mb-0">Try broadening your filter criteria or check back after students scan QR codes.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Session Started</th>
+                        <th>Marked At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rec in Model.Records)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@rec.StudentName</div>
+                                <div class="small text-muted">@rec.StudentEmail</div>
+                            </td>
+                            <td>@rec.SubjectCode - @rec.SubjectName</td>
+                            <td>@rec.FacultyName</td>
+                            <td><span data-utc="@rec.SessionStartedAtUtc.ToString("O")">@rec.SessionStartedAtUtc.ToString("u")</span></td>
+                            <td><span data-utc="@rec.MarkedAtUtc.ToString("O")">@rec.MarkedAtUtc.ToString("u")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

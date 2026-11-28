@@ -1,0 +1,184 @@
+@model SmartAttendance.Models.ViewModels.UserDetailsViewModel
+@{
+    ViewData["Title"] = "User Details";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">@Model.FullName</h2>
+        <p class="text-muted mb-0">@Model.Email &middot; <span class="badge bg-primary">@Model.RoleName</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.RoleName == "Faculty")
+        {
+            <a asp-action="ManageFaculty" class="btn btn-outline-secondary">Back to Faculty</a>
+        }
+        else if (Model.RoleName == "Student")
+        {
+            <a asp-action="ManageStudents" class="btn btn-outline-secondary">Back to Students</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to Dashboard</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="sa-card p-4">
+            <h5 class="sa-page-title mb-3">Account Status</h5>
+            <dl class="row mb-3 small">
+                <dt class="col-5 text-muted">Status</dt>
+                <dd class="col-7">
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Inactive</span>
+                    }
+                </dd>
+
+                <dt class="col-5 text-muted">Lockout</dt>
+                <dd class="col-7">
+                    @if (Model.IsLockedOut)
+                    {
+                        <span class="badge bg-warning text-dark">Locked</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Not locked</span>
+                    }
+                </dd>
+
+                @if (Model.RoleName == "Faculty")
+                {
+                    <dt class="col-5 text-muted">Sessions</dt>
+                    <dd class="col-7 fw-semibold">@Model.SessionsConductedCount conducted</dd>
+                }
+                else if (Model.RoleName == "Student")
+                {
+                    <dt class="col-5 text-muted">Attendance</dt>
+                    <dd class="col-7 fw-semibold">@Model.AttendanceRecordsCount marked</dd>
+                }
+            </dl>
+
+            @if (Model.RoleName != "Admin")
+            {
+                <div class="d-grid gap-2">
+                    <form asp-action="ToggleUserStatus" method="post"
+                          onsubmit="return confirm('Are you sure you want to @(Model.IsActive ? "deactivate" : "activate") @Model.FullName?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnTo" value="UserDetails" />
+                        <button type="submit" class="btn w-100 @(Model.IsActive ? "btn-outline-danger" : "btn-success")">
+                            @(Model.IsActive ? "Deactivate Account" : "Activate Account")
+                        </button>
+                    </form>
+
+                    @if (Model.IsLockedOut)
+                    {
+                        <form asp-action="UnlockUser" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="btn btn-warning w-100">Unlock Account</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="sa-card p-4">
+            @if (Model.RoleName == "Faculty")
+            {
+                <h5 class="sa-page-title mb-3">Assigned Subjects (@Model.AssignedSubjects.Count)</h5>
+                @if (!Model.AssignedSubjects.Any())
+                {
+                    <div class="sa-empty-state">
+                        <p class="mb-2">No subjects assigned to this faculty member yet.</p>
+                        <a asp-action="Subjects" class="btn btn-sm btn-primary">Go to Subjects</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Subject</th>
+                                    <th>Course</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sub in Model.AssignedSubjects)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@sub.Code</td>
+                                        <td>@sub.Name</td>
+                                        <td>@sub.CourseName</td>
+                                        <td>
+                                            <span class="badge @(sub.IsActive ? "bg-success" : "bg-secondary")">
+                                                @(sub.IsActive ? "Active" : "Inactive")
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a asp-action="EditSubject" asp-route-id="@sub.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+            else if (Model.RoleName == "Student")
+            {
+                <h5 class="sa-page-title mb-3">Enrolled Subjects (@Model.EnrolledSubjects.Count)</h5>
+                @if (!Model.EnrolledSubjects.Any())
+                {
+                    <div class="sa-empty-state">
+                        <p class="mb-2">This student is not enrolled in any subjects yet.</p>
+                        <a asp-action="Subjects" class="btn btn-sm btn-primary">Enroll via Subjects</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Subject</th>
+                                    <th>Course</th>
+                                    <th>Faculty</th>
+                                    <th class="text-end">Enrollments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sub in Model.EnrolledSubjects)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@sub.Code</td>
+                                        <td>@sub.Name</td>
+                                        <td>@sub.CourseName</td>
+                                        <td>@sub.FacultyName</td>
+                                        <td class="text-end">
+                                            <a asp-action="ManageEnrollments" asp-route-id="@sub.Id" class="btn btn-sm btn-outline-primary">Manage</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

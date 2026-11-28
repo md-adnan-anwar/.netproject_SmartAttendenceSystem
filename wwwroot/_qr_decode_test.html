@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>QR Decode Test</title></head>
+<body>
+<div id="qr"></div>
+<div id="reader" style="display:none"></div>
+<pre id="out">RUNNING...</pre>
+<script src="/lib/qrcodejs/qrcode.min.js"></script>
+<script src="/lib/html5-qrcode/html5-qrcode.min.js"></script>
+<script>
+(async function() {
+  const scanner = new Html5Qrcode("reader", { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE] });
+  const scales = [1.0, 0.6, 0.4, 0.25];
+  const tokens43 = [
+    "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE",
+    "ZxCvBnMlKjHgFdSaQwErTyUiOp1234567890-_ZxCvB",
+    "MnBvCxZlKjHgFdSaPoIuYtReWq0987654321-_MnBvC"
+  ];
+  const tokens22 = [
+    "AbCdEfGhIjKlMnOpQrStUv",
+    "ZxCvBnMlKjHgFdSaQwErTy",
+    "MnBvCxZlKjHgFdSaPoIuYt"
+  ];
+
+  async function testVariant(label, payloads, qrSize, eccLevel, quietZoneModules) {
+    const results = {};
+    for (const s of scales) results[s] = { ok: 0, total: payloads.length };
+
+    for (const text of payloads) {
+      const qrDiv = document.getElementById("qr");
+      qrDiv.innerHTML = "";
+      new QRCode(qrDiv, { text, width: qrSize, height: qrSize, colorDark: "#000000", colorLight: "#ffffff", correctLevel: eccLevel });
+      await new Promise(r => setTimeout(r, 50));
+      const srcCanvas = qrDiv.querySelector("canvas");
+
+      for (const s of scales) {
+        const w = Math.round(qrSize * s);
+        const pad = quietZoneModules > 0 ? Math.round((w / 33) * quietZoneModules) : 0;
+        const c = document.createElement("canvas");
+        c.width = w + pad * 2;
+        c.height = w + pad * 2;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        if (s < 1.0) ctx.filter = "blur(0.6px)";
+        ctx.drawImage(srcCanvas, pad, pad, w, w);
+        const blob = await new Promise(res => c.toBlob(res, "image/png"));
+        const file = new File([blob], "qr.png", { type: "image/png" });
+        try {
+          const decoded = await scanner.scanFile(file, false);
+          if (decoded === text) results[s].ok++;
+        } catch {}
+      }
+    }
+    return label + ": " + scales.map(s => `${Math.round(s*100)}%=${results[s].ok}/${results[s].total}`).join(" | ");
+  }
+
+  const lines = [];
+  lines.push(await testVariant("CURRENT (95-char URL, 320px, ECC-L, no-pad)", tokens43.map(t => `http://192.168.1.2:5254/Student/VerifyAttendance?token=${t}`), 320, QRCode.CorrectLevel.L, 0));
+  lines.push(await testVariant("SHORT-URL (74-char URL, 400px, ECC-M, 4mod-pad)", tokens22.map(t => `http://192.168.1.2:5254/Student/VerifyAttendance?token=${t}`), 400, QRCode.CorrectLevel.M, 4));
+  lines.push(await testVariant("BARE-TOKEN (22-char, 400px, ECC-M, 4mod-pad)", tokens22, 400, QRCode.CorrectLevel.M, 4));
+  document.getElementById("out").textContent = lines.join("\n");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+@model SmartAttendance.Models.ViewModels.FacultySubjectStatisticsViewModel
+@{
+    ViewData["Title"] = "Subject Statistics";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">@Model.SubjectCode - @Model.SubjectName</h2>
+        <p class="text-muted mb-0">@Model.CourseName &middot; Student-wise Attendance Percentages</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportSubjectCsv" asp-route-id="@Model.SubjectId" class="btn btn-primary">Export Summary CSV</a>
+        <a asp-action="MySubjects" class="btn btn-outline-secondary">Back to My Subjects</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Total Sessions</div>
+            <div class="sa-stat-value">@Model.TotalSessions</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Enrolled Students</div>
+            <div class="sa-stat-value">@Model.EnrolledCount</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Overall Attendance</div>
+            <div class="sa-stat-value">@Model.OverallPercentage.ToString("0.0")%</div>
+        </div>
+    </div>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.StudentStats.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No students enrolled</h5>
+            <p class="mb-0">Ask the administrator to enroll students into this subject.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Email</th>
+                        <th>Attended</th>
+                        <th>Percentage</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.StudentStats)
+                    {
+                        var barClass = row.Percentage >= 75 ? "bg-success" : row.Percentage >= 50 ? "bg-warning" : "bg-danger";
+                        <tr>
+                            <td class="fw-semibold">@row.FullName</td>
+                            <td class="small text-muted">@row.Email</td>
+                            <td>@row.AttendedSessions / @row.TotalSessions</td>
+                            <td style="min-width: 180px;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar @barClass" style="width: @row.Percentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                    </div>
+                                    <span class="fw-semibold small">@row.Percentage.ToString("0.0")%</span>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

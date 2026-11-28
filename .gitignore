@@ -1,0 +1,8 @@
+# Local development certificates (never commit private keys)
+.certs/
+*.pfx
+*.key
+*.pem
+*.bak
+_backup*/
+

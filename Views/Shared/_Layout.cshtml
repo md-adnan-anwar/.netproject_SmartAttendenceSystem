@@ -1,0 +1,174 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string ActiveClass(string controller, string? action = null) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        (action == null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase))
+            ? "active"
+            : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SmartAttendance</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SmartAttendance.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark sa-navbar mb-4">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <span>SmartAttendance</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "Index")" asp-controller="Admin" asp-action="Index">Dashboard</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "ManageFaculty")" asp-controller="Admin" asp-action="ManageFaculty">Faculty</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "ManageStudents")" asp-controller="Admin" asp-action="ManageStudents">Students</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "Courses")" asp-controller="Admin" asp-action="Courses">Courses</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "Subjects")" asp-controller="Admin" asp-action="Subjects">Subjects</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "Sessions")" asp-controller="Admin" asp-action="Sessions">Sessions</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "Reports")" asp-controller="Admin" asp-action="Reports">Reports</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Admin", "StudentLoginQr")" asp-controller="Admin" asp-action="StudentLoginQr">Login QR</a>
+                                </li>
+                            }
+                            else if (User.IsInRole("Faculty"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Faculty", "Index")" asp-controller="Faculty" asp-action="Index">Dashboard</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Faculty", "MySubjects")" asp-controller="Faculty" asp-action="MySubjects">My Subjects</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Faculty", "Sessions")" asp-controller="Faculty" asp-action="Sessions">Session History</a>
+                                </li>
+                            }
+                            else if (User.IsInRole("Student"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Student", "Index")" asp-controller="Student" asp-action="Index">Dashboard</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Student", "Waiting")" asp-controller="Student" asp-action="Waiting">Waiting Room</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Student", "ActiveSessions")" asp-controller="Student" asp-action="ActiveSessions">Active Sessions</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Student", "Scan")" asp-controller="Student" asp-action="Scan">Scan QR</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Student", "History")" asp-controller="Student" asp-action="History">Attendance History</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @ActiveClass("Student", "Profile")" asp-controller="Student" asp-action="Profile">Profile</a>
+                                </li>
+                            }
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @ActiveClass("Home", "Index")" asp-controller="Home" asp-action="Index">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @ActiveClass("Account", "Login")" asp-controller="Account" asp-action="Login">Login</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @ActiveClass("Account", "Register")" asp-controller="Account" asp-action="Register">Student Register</a>
+                            </li>
+                        }
+                    </ul>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        var roleLabel = User.IsInRole("Admin") ? "Admin"
+                            : User.IsInRole("Faculty") ? "Faculty"
+                            : User.IsInRole("Student") ? "Student"
+                            : "User";
+
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-white-50 small d-none d-md-inline">
+                                @User.Identity.Name
+                                <span class="badge bg-light text-primary ms-1">@roleLabel</span>
+                            </span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container pb-5">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["Info"] != null)
+        {
+            <div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+                @TempData["Info"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="sa-footer py-3">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; 2026 SmartAttendance &mdash; Dynamic QR Attendance Management System</span>
+            <a class="text-decoration-none text-muted" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,79 @@
+@model SmartAttendance.Models.ViewModels.StudentProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Student Profile</h2>
+        <p class="text-muted mb-0">Your account information and enrolled subjects.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Dashboard</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="sa-card p-4">
+            <h5 class="sa-page-title mb-3">Account Details</h5>
+            <dl class="row mb-0 small">
+                <dt class="col-4 text-muted">Name</dt>
+                <dd class="col-8 fw-semibold">@Model.FullName</dd>
+
+                <dt class="col-4 text-muted">Email</dt>
+                <dd class="col-8">@Model.Email</dd>
+
+                <dt class="col-4 text-muted">Role</dt>
+                <dd class="col-8"><span class="badge bg-primary">Student</span></dd>
+
+                <dt class="col-4 text-muted">Status</dt>
+                <dd class="col-8">
+                    <span class="badge @(Model.IsActive ? "bg-success" : "bg-danger")">
+                        @(Model.IsActive ? "Active" : "Inactive")
+                    </span>
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="sa-card p-4">
+            <h5 class="sa-page-title mb-3">Enrolled Subjects (@Model.EnrolledSubjects.Count)</h5>
+            @if (!Model.EnrolledSubjects.Any())
+            {
+                <div class="sa-empty-state">
+                    <p class="mb-0">You are not enrolled in any subjects yet.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>Course</th>
+                                <th>Faculty</th>
+                                <th>Enrolled On</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.EnrolledSubjects)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.SubjectCode - @item.SubjectName</td>
+                                    <td>@item.CourseName</td>
+                                    <td>@item.FacultyName</td>
+                                    <td class="small text-muted">
+                                        <span data-utc="@item.EnrolledAtUtc.ToString("O")" data-utc-format="date">
+                                            @item.EnrolledAtUtc.ToString("yyyy-MM-dd")
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

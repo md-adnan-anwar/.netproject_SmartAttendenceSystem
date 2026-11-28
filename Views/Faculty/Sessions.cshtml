@@ -1,0 +1,98 @@
+@model SmartAttendance.Models.ViewModels.FacultySessionsHistoryViewModel
+@{
+    ViewData["Title"] = "Session History";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Attendance Session History</h2>
+        <p class="text-muted mb-0">Review past and active sessions and export CSV sheets.</p>
+    </div>
+    <a asp-action="MySubjects" class="btn btn-outline-secondary">My Subjects</a>
+</div>
+
+<div class="sa-card p-3 mb-4">
+    <form asp-action="Sessions" method="get" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Filter by Subject</label>
+            <select name="subjectId" class="form-select">
+                <option value="">All My Subjects</option>
+                @foreach (var sub in Model.Subjects)
+                {
+                    <option value="@sub.Id" selected="@(Model.SubjectId == sub.Id)">@sub.Code - @sub.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="Sessions" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.Sessions.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No sessions found</h5>
+            <p class="mb-3">Start an attendance session from My Subjects to begin recording attendance.</p>
+            <a asp-action="MySubjects" class="btn btn-primary">Go to My Subjects</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Started</th>
+                        <th>Ended</th>
+                        <th>Status</th>
+                        <th>Attendance</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Sessions)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@s.SubjectCode - @s.SubjectName</div>
+                                <div class="small text-muted">@s.CourseName</div>
+                            </td>
+                            <td><span data-utc="@s.StartedAtUtc.ToString("O")">@s.StartedAtUtc.ToString("u")</span></td>
+                            <td>
+                                @if (s.EndedAtUtc.HasValue)
+                                {
+                                    <span data-utc="@s.EndedAtUtc.Value.ToString("O")">@s.EndedAtUtc.Value.ToString("u")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(s.Status == SmartAttendance.Models.AttendanceSessionStatus.Active ? "bg-success" : "bg-secondary")">
+                                    @s.Status
+                                </span>
+                            </td>
+                            <td>
+                                <strong>@s.PresentCount / @s.EnrolledCount</strong>
+                                <span class="text-muted small">(@s.AttendancePercentage.ToString("0.0")%)</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (s.Status == SmartAttendance.Models.AttendanceSessionStatus.Active)
+                                {
+                                    <a asp-action="LiveSession" asp-route-id="@s.SessionId" class="btn btn-sm btn-success">Live QR</a>
+                                }
+                                <a asp-action="SessionDetails" asp-route-id="@s.SessionId" class="btn btn-sm btn-outline-primary">Details</a>
+                                <a asp-action="ExportSessionCsv" asp-route-id="@s.SessionId" class="btn btn-sm btn-outline-secondary">CSV</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

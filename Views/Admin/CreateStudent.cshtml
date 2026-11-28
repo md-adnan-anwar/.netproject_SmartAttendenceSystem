@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "Create Student";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="sa-card p-4 p-md-5">
+            <h2 class="sa-page-title mb-1">Create Student Account</h2>
+            <p class="text-muted mb-4">Enter student details to create a new student account.</p>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">@ViewBag.Error</div>
+            }
+
+            <form asp-controller="Admin" asp-action="CreateStudent" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Student Full Name</label>
+                    <input type="text" name="fullName" class="form-control"
+                           maxlength="100" placeholder="Enter full name" required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Student Email</label>
+                    <input type="email" name="email" class="form-control"
+                           placeholder="Enter email address" required />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Temporary Password</label>
+                    <input type="password" name="password" class="form-control"
+                           placeholder="Create temporary password" minlength="8" autocomplete="new-password" required />
+                    <div class="form-text">
+                        Minimum 8 characters with uppercase, lowercase, number, and special character.
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">Create Student Account</button>
+                    <a asp-action="ManageStudents" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

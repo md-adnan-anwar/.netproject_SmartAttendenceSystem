@@ -1,0 +1,132 @@
+@model SmartAttendance.Models.ViewModels.FacultyDashboardViewModel
+@{
+    ViewData["Title"] = "Faculty Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Welcome, @Model.FacultyName</h2>
+        <p class="text-muted mb-0">Manage your subjects, run live QR attendance sessions, and review history.</p>
+    </div>
+    <a asp-action="MySubjects" class="btn btn-primary">My Subjects</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Assigned Subjects</div>
+            <div class="sa-stat-value">@Model.TotalSubjects</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Live Sessions</div>
+            <div class="sa-stat-value">@Model.ActiveSessionsCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Total Sessions</div>
+            <div class="sa-stat-value">@Model.TotalSessionsConducted</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Marks Recorded</div>
+            <div class="sa-stat-value">@Model.TotalAttendanceMarked</div>
+        </div>
+    </div>
+</div>
+
+@if (Model.ActiveSessions.Any())
+{
+    <div class="sa-card p-4 mb-4 border-success">
+        <h5 class="sa-page-title text-success mb-3">Active Attendance Sessions</h5>
+        <div class="row g-3">
+            @foreach (var s in Model.ActiveSessions)
+            {
+                <div class="col-md-6">
+                    <div class="p-3 border rounded-3 bg-success bg-opacity-10 d-flex justify-content-between align-items-center gap-3">
+                        <div>
+                            <div class="fw-bold">@s.SubjectCode - @s.SubjectName</div>
+                            <div class="small text-muted">
+                                Started: <span data-utc="@s.StartedAtUtc.ToString("O")">@s.StartedAtUtc.ToString("u")</span>
+                                &middot; Marked: <strong>@s.PresentCount / @s.EnrolledCount</strong>
+                            </div>
+                        </div>
+                        <a asp-action="LiveSession" asp-route-id="@s.SessionId" class="btn btn-success btn-sm text-nowrap">
+                            Open Live QR
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="sa-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="sa-page-title mb-0">My Subjects</h5>
+        <a asp-action="Sessions" class="btn btn-sm btn-outline-primary">Session History</a>
+    </div>
+
+    @if (!Model.Subjects.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No subjects assigned yet</h5>
+            <p class="mb-0">Ask your administrator to assign subjects to your faculty account.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Course</th>
+                        <th>Enrolled</th>
+                        <th>Sessions</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var sub in Model.Subjects)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@sub.Code</span> - @sub.Name
+                                @if (!sub.IsActive)
+                                {
+                                    <span class="badge bg-secondary ms-1">Inactive</span>
+                                }
+                            </td>
+                            <td>@sub.CourseName</td>
+                            <td>@sub.EnrolledCount</td>
+                            <td>@sub.TotalSessionsCount</td>
+                            <td class="text-end text-nowrap">
+                                @if (sub.ActiveSessionId.HasValue)
+                                {
+                                    <a asp-action="LiveSession" asp-route-id="@sub.ActiveSessionId.Value" class="btn btn-sm btn-success">
+                                        Open Live QR
+                                    </a>
+                                }
+                                else if (sub.IsActive)
+                                {
+                                    <form asp-action="StartSession" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="subjectId" value="@sub.Id" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Start Session</button>
+                                    </form>
+                                }
+                                <a asp-action="SubjectStatistics" asp-route-id="@sub.Id" class="btn btn-sm btn-outline-primary">
+                                    Stats
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

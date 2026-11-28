@@ -1,0 +1,105 @@
+@{
+    ViewData["Title"] = "Permanent Student Login QR";
+    string targetUrl = ViewBag.TargetUrl as string ?? "";
+    string resolvedBaseUrl = ViewBag.ResolvedBaseUrl as string ?? "";
+    string? customBaseUrl = ViewBag.CustomBaseUrl as string;
+    string qrImageDataUrl = ViewBag.QrImageDataUrl as string ?? "";
+}
+
+<style>
+    @@media print {
+        header, footer, .no-print {
+            display: none !important;
+        }
+        body {
+            background: #ffffff !important;
+        }
+        .print-poster {
+            border: 2px solid #1e3a6d !important;
+            box-shadow: none !important;
+            margin: 0 auto !important;
+            max-width: 520px !important;
+        }
+    }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+    <div>
+        <h2 class="sa-page-title mb-1">Permanent Student Login QR</h2>
+        <p class="text-muted mb-0">
+            Print or display this static QR code for students. Scanning it with Google Lens or phone camera opens the Student Login page.
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Dashboard</a>
+</div>
+
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-6">
+        <div class="sa-card p-4 p-md-5 text-center print-poster">
+            <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-2">SmartAttendance &middot; Permanent Entry QR</span>
+            <h3 class="sa-page-title mb-1">Scan to Open Student Login</h3>
+            <p class="text-muted small mb-4">
+                Use Google Lens, Android Camera, or iPhone Camera to open the Student Login portal.
+                <br />
+                No passwords or tokens are stored inside this QR code.
+            </p>
+
+            <div class="d-inline-block p-3 bg-white border rounded-4 shadow-sm mb-3">
+                <img src="@qrImageDataUrl" alt="Permanent Student Login QR Code"
+                     style="width: 260px; height: 260px;" class="img-fluid" />
+            </div>
+
+            <div class="small text-muted mb-4 text-break">
+                Target URL: <code id="targetUrlCode">@targetUrl</code>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 no-print">
+                <a asp-action="DownloadStudentLoginQr" asp-route-customBaseUrl="@customBaseUrl"
+                   class="btn btn-primary">
+                    Download QR Code (PNG)
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-outline-primary">
+                    Print QR Poster
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 no-print">
+        <div class="sa-card p-4 h-100">
+            <h5 class="sa-page-title mb-2">URL Configuration</h5>
+            <p class="text-muted small mb-3">
+                In production or mobile testing, Google Lens needs a reachable <strong>HTTPS</strong> (or LAN) base URL instead of <code>localhost</code>.
+                You can configure <code>AppSettings:PublicBaseUrl</code> in <code>appsettings.json</code>, or preview a custom URL below:
+            </p>
+
+            @if (ViewBag.PublicBaseUrlWarning != null)
+            {
+                <div class="alert alert-warning small mb-3">@ViewBag.PublicBaseUrlWarning</div>
+            }
+
+            <form asp-action="StudentLoginQr" method="get" class="mb-3">
+                <label class="form-label fw-semibold small" for="customBaseUrl">Preview / Override Base URL</label>
+                <div class="input-group">
+                    <input type="url" id="customBaseUrl" name="customBaseUrl" class="form-control"
+                           value="@(customBaseUrl ?? resolvedBaseUrl)"
+                           placeholder="https://your-domain-or-tunnel.com" />
+                    <button type="submit" class="btn btn-outline-primary">Update QR</button>
+                </div>
+                <div class="form-text">
+                    Current active base URL: <code>@resolvedBaseUrl</code>
+                </div>
+            </form>
+
+            <div class="border-top pt-3 small text-muted">
+                <strong>Workflow Summary:</strong>
+                <ol class="ps-3 mt-2 mb-0 d-grid gap-1">
+                    <li>Student scans this Permanent QR with Google Lens / Camera.</li>
+                    <li>Student signs in using Enrollment Number / Email &amp; Password.</li>
+                    <li>Student waits on the <em>Waiting for Faculty</em> page.</li>
+                    <li>When faculty starts attendance, student scans the rotating QR to mark attendance.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,108 @@
+@model IEnumerable<SmartAttendance.Models.ViewModels.UserListItemViewModel>
+@{
+    ViewData["Title"] = "Manage Students";
+    string? search = ViewBag.Search as string;
+    string? status = ViewBag.Status as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Manage Students</h2>
+        <p class="text-muted mb-0">Search students, inspect enrollments, edit details, or toggle status.</p>
+    </div>
+    <a asp-action="CreateStudent" class="btn btn-primary">+ Add Student</a>
+</div>
+
+<div class="sa-card p-3 mb-4">
+    <form asp-action="ManageStudents" method="get" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Search by Name or Email</label>
+            <input type="text" name="search" value="@search" class="form-control" placeholder="Enter name or email..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select">
+                <option value="" selected="@(string.IsNullOrEmpty(status))">All</option>
+                <option value="active" selected="@(status == "active")">Active</option>
+                <option value="inactive" selected="@(status == "inactive")">Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="ManageStudents" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No students found</h5>
+            <p class="mb-3">Students can register themselves or be added by an Admin.</p>
+            <a asp-action="CreateStudent" class="btn btn-primary">+ Add Student</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Enrollments</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int count = 1; }
+                    @foreach (var student in Model)
+                    {
+                        <tr>
+                            <td>@count</td>
+                            <td class="fw-semibold">@student.FullName</td>
+                            <td>@student.Email</td>
+                            <td><span class="badge bg-primary-subtle text-primary">@student.RelatedCount subject(s)</span></td>
+                            <td>
+                                @if (student.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactive</span>
+                                }
+                                @if (student.IsLockedOut)
+                                {
+                                    <span class="badge bg-warning text-dark ms-1">Locked</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="UserDetails" asp-route-id="@student.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                                <a asp-action="EditStudent" asp-route-id="@student.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <form asp-action="ToggleUserStatus" method="post" class="d-inline"
+                                      onsubmit="return confirm('Are you sure you want to @(student.IsActive ? "deactivate" : "activate") @student.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@student.Id" />
+                                    <button type="submit" class="btn btn-sm @(student.IsActive ? "btn-outline-warning" : "btn-outline-success")">
+                                        @(student.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                                <form asp-action="DeleteStudent" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete student @student.FullName permanently?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@student.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        count++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,117 @@
+@model SmartAttendance.Models.ViewModels.StudentDashboardViewModel
+@{
+    ViewData["Title"] = "Student Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Welcome, @Model.StudentName</h2>
+        <p class="text-muted mb-0">View active classroom sessions, scan QR codes, and track your attendance.</p>
+    </div>
+    <a asp-action="Scan" class="btn btn-primary btn-lg">Scan Attendance QR</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Enrolled Subjects</div>
+            <div class="sa-stat-value">@Model.EnrolledSubjectsCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Pending Active Sessions</div>
+            <div class="sa-stat-value text-success">@Model.ActiveSessionsCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Classes Attended</div>
+            <div class="sa-stat-value">@Model.TotalAttended / @Model.TotalSessions</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Overall Attendance</div>
+            <div class="sa-stat-value">@Model.OverallPercentage.ToString("0.0")%</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="sa-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="sa-page-title mb-0">Active Sessions Right Now</h5>
+                <a asp-action="ActiveSessions" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+
+            @if (!Model.ActiveSessions.Any())
+            {
+                <div class="sa-empty-state">
+                    <p class="mb-0">No active attendance sessions for your enrolled subjects right now.</p>
+                </div>
+            }
+            else
+            {
+                <div class="d-grid gap-3">
+                    @foreach (var s in Model.ActiveSessions)
+                    {
+                        <div class="p-3 border rounded-3 d-flex justify-content-between align-items-center gap-3">
+                            <div>
+                                <div class="fw-bold">@s.SubjectCode - @s.SubjectName</div>
+                                <div class="small text-muted">
+                                    @s.FacultyName &middot; Started:
+                                    <span data-utc="@s.StartedAtUtc.ToString("O")" data-utc-format="time">@s.StartedAtUtc.ToString("T")</span>
+                                </div>
+                            </div>
+                            @if (s.AlreadyMarked)
+                            {
+                                <span class="badge bg-success px-3 py-2">Marked</span>
+                            }
+                            else
+                            {
+                                <a asp-action="Scan" class="btn btn-primary btn-sm text-nowrap">Scan QR</a>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sa-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="sa-page-title mb-0">Subject-Wise Attendance</h5>
+                <a asp-action="History" class="btn btn-sm btn-outline-primary">Full History</a>
+            </div>
+
+            @if (!Model.SubjectStats.Any())
+            {
+                <div class="sa-empty-state">
+                    <p class="mb-0">You are not enrolled in any subjects yet. Contact your administrator.</p>
+                </div>
+            }
+            else
+            {
+                <div class="d-grid gap-3">
+                    @foreach (var stat in Model.SubjectStats)
+                    {
+                        var barClass = stat.Percentage >= 75 ? "bg-success" : stat.Percentage >= 50 ? "bg-warning" : "bg-danger";
+                        <div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="fw-semibold">@stat.SubjectCode - @stat.SubjectName</span>
+                                <span>@stat.AttendedCount / @stat.TotalSessionsCount (<strong>@stat.Percentage.ToString("0.0")%</strong>)</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar @barClass"
+                                     style="width: @stat.Percentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

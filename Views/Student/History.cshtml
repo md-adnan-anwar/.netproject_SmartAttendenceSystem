@@ -1,0 +1,150 @@
+@model SmartAttendance.Models.ViewModels.StudentHistoryViewModel
+@{
+    ViewData["Title"] = "Attendance History";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Attendance History &amp; Statistics</h2>
+        <p class="text-muted mb-0">Subject-wise attendance percentages and complete session log.</p>
+    </div>
+    <a asp-action="Scan" class="btn btn-primary">Scan QR</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Sessions Attended</div>
+            <div class="sa-stat-value">@Model.OverallAttended / @Model.OverallSessions</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Overall Percentage</div>
+            <div class="sa-stat-value">@Model.OverallPercentage.ToString("0.0")%</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Enrolled Subjects</div>
+            <div class="sa-stat-value">@Model.SubjectStats.Count</div>
+        </div>
+    </div>
+</div>
+
+<div class="sa-card p-4 mb-4">
+    <h5 class="sa-page-title mb-3">Subject-Wise Percentages</h5>
+    @if (!Model.SubjectStats.Any())
+    {
+        <div class="sa-empty-state">
+            <p class="mb-0">You are not enrolled in any subjects yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Attended</th>
+                        <th>Percentage</th>
+                        <th class="text-end">Filter</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stat in Model.SubjectStats)
+                    {
+                        var barClass = stat.Percentage >= 75 ? "bg-success" : stat.Percentage >= 50 ? "bg-warning" : "bg-danger";
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@stat.SubjectCode - @stat.SubjectName</div>
+                                <div class="small text-muted">@stat.CourseName</div>
+                            </td>
+                            <td>@stat.FacultyName</td>
+                            <td>@stat.AttendedCount / @stat.TotalSessionsCount</td>
+                            <td style="min-width: 170px;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar @barClass"
+                                             style="width: @stat.Percentage.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                    </div>
+                                    <span class="small fw-semibold">@stat.Percentage.ToString("0.0")%</span>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="History" asp-route-subjectId="@stat.SubjectId" class="btn btn-sm btn-outline-primary">
+                                    Sessions
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="sa-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="sa-page-title mb-0">Session Records</h5>
+        @if (Model.SubjectId.HasValue)
+        {
+            <a asp-action="History" class="btn btn-sm btn-outline-secondary">Show All Subjects</a>
+        }
+    </div>
+
+    @if (!Model.Records.Any())
+    {
+        <div class="sa-empty-state">
+            <p class="mb-0">No attendance sessions recorded for your enrolled subjects yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Session Date</th>
+                        <th>Status</th>
+                        <th>Marked At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rec in Model.Records)
+                    {
+                        <tr>
+                            <td>@rec.SubjectCode - @rec.SubjectName</td>
+                            <td>@rec.FacultyName</td>
+                            <td><span data-utc="@rec.SessionStartedAtUtc.ToString("O")">@rec.SessionStartedAtUtc.ToString("u")</span></td>
+                            <td>
+                                @if (rec.WasPresent)
+                                {
+                                    <span class="badge bg-success">Present</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Absent</span>
+                                }
+                            </td>
+                            <td>
+                                @if (rec.MarkedAtUtc.HasValue)
+                                {
+                                    <span data-utc="@rec.MarkedAtUtc.Value.ToString("O")">@rec.MarkedAtUtc.Value.ToString("u")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

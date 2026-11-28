@@ -1,0 +1,99 @@
+@model SmartAttendance.Models.ViewModels.ManageUsersViewModel
+@{
+    ViewData["Title"] = "Manage Faculty";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Manage Faculty</h2>
+        <p class="text-muted mb-0">Search faculty accounts, view assigned subjects, and manage account status.</p>
+    </div>
+    <a asp-action="CreateFaculty" class="btn btn-primary">+ Create Faculty</a>
+</div>
+
+<div class="sa-card p-3 mb-4">
+    <form asp-action="ManageFaculty" method="get" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Search by Name or Email</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Enter name or email..." />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select">
+                <option value="" selected="@(string.IsNullOrEmpty(Model.Status))">All</option>
+                <option value="active" selected="@(Model.Status == "active")">Active</option>
+                <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="ManageFaculty" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.Users.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No faculty members found</h5>
+            <p class="mb-3">Try clearing your filters or create a new faculty account.</p>
+            <a asp-action="CreateFaculty" class="btn btn-primary">+ Create Faculty</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Assigned Subjects</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int count = 1; }
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td>@count</td>
+                            <td class="fw-semibold">@user.FullName</td>
+                            <td>@user.Email</td>
+                            <td><span class="badge bg-primary-subtle text-primary">@user.RelatedCount subject(s)</span></td>
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactive</span>
+                                }
+                                @if (user.IsLockedOut)
+                                {
+                                    <span class="badge bg-warning text-dark ms-1">Locked</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="UserDetails" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                                <form asp-action="ToggleUserStatus" method="post" class="d-inline"
+                                      onsubmit="return confirm('Are you sure you want to @(user.IsActive ? "deactivate" : "activate") @user.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(user.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        count++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

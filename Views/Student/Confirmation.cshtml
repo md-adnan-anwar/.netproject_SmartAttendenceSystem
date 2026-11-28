@@ -1,0 +1,45 @@
+@model SmartAttendance.Models.ViewModels.ScanConfirmationViewModel
+@{
+    ViewData["Title"] = "Attendance Confirmed";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-7 col-lg-5">
+        <div class="sa-card p-4 p-md-5 text-center border-success">
+            <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3"
+                 style="width: 72px; height: 72px; font-size: 2rem;">
+                &#10003;
+            </div>
+            <h2 class="sa-page-title text-success mb-2">Attendance Marked!</h2>
+            <p class="text-muted mb-4">Your attendance has been verified and recorded.</p>
+
+            <div class="text-start bg-light rounded-3 p-3 mb-4 small">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Subject</span>
+                    <span class="fw-semibold">@Model.SubjectCode - @Model.SubjectName</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Course</span>
+                    <span>@Model.CourseName</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Faculty</span>
+                    <span>@Model.FacultyName</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Session Started</span>
+                    <span data-utc="@Model.SessionStartedAtUtc.ToString("O")">@Model.SessionStartedAtUtc.ToString("u")</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="text-muted">Marked At</span>
+                    <span class="fw-semibold text-success" data-utc="@Model.MarkedAtUtc.ToString("O")">@Model.MarkedAtUtc.ToString("u")</span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-center">
+                <a asp-action="History" class="btn btn-primary">View History</a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,67 @@
+@model IEnumerable<SmartAttendance.Models.ViewModels.CourseListItemViewModel>
+@{
+    ViewData["Title"] = "Courses";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Courses</h2>
+        <p class="text-muted mb-0">Manage academic courses and programs.</p>
+    </div>
+    <a asp-action="CreateCourse" class="btn btn-primary">+ Create Course</a>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No courses created yet</h5>
+            <p class="mb-3">Create a course first before adding subjects.</p>
+            <a asp-action="CreateCourse" class="btn btn-primary">+ Create Course</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Course Name</th>
+                        <th>Description</th>
+                        <th>Subjects</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var course in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@course.Code</td>
+                            <td>@course.Name</td>
+                            <td class="text-muted small">@(string.IsNullOrEmpty(course.Description) ? "-" : course.Description)</td>
+                            <td><a asp-action="Subjects" asp-route-courseId="@course.Id" class="text-decoration-none">@course.SubjectCount subject(s)</a></td>
+                            <td>
+                                <span class="badge @(course.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(course.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="EditCourse" asp-route-id="@course.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form asp-action="ToggleCourseStatus" method="post" class="d-inline"
+                                      onsubmit="return confirm('Change status for course @course.Code?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@course.Id" />
+                                    <button type="submit" class="btn btn-sm @(course.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(course.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

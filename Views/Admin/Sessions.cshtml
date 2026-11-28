@@ -1,0 +1,107 @@
+@model SmartAttendance.Models.ViewModels.AdminSessionsViewModel
+@{
+    ViewData["Title"] = "Attendance Sessions";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Attendance Sessions</h2>
+        <p class="text-muted mb-0">Monitor all live and completed classroom attendance sessions.</p>
+    </div>
+    <a asp-action="Reports" class="btn btn-outline-primary">View Detailed Reports</a>
+</div>
+
+<div class="sa-card p-3 mb-4">
+    <form asp-action="Sessions" method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Subject</label>
+            <select asp-for="SubjectId" asp-items="Model.Subjects" class="form-select">
+                <option value="">All Subjects</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Faculty</label>
+            <select asp-for="FacultyId" asp-items="Model.FacultyMembers" class="form-select">
+                <option value="">All Faculty</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select">
+                <option value="" selected="@(string.IsNullOrEmpty(Model.Status))">All</option>
+                <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+                <option value="Closed" selected="@(Model.Status == "Closed")">Closed</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">From</label>
+            <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">To</label>
+            <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+            <a asp-action="Sessions" class="btn btn-outline-secondary">Reset</a>
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+        </div>
+    </form>
+</div>
+
+<div class="sa-card p-3">
+    @if (!Model.Sessions.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No sessions match your filters</h5>
+            <p class="mb-0">Faculty members can start sessions from their My Subjects page.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Started</th>
+                        <th>Ended</th>
+                        <th>Status</th>
+                        <th>Marked</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Sessions)
+                    {
+                        <tr>
+                            <td>#@s.SessionId</td>
+                            <td>
+                                <div class="fw-semibold">@s.SubjectCode - @s.SubjectName</div>
+                                <div class="small text-muted">@s.CourseName</div>
+                            </td>
+                            <td>@s.FacultyName</td>
+                            <td><span data-utc="@s.StartedAtUtc.ToString("O")">@s.StartedAtUtc.ToString("u")</span></td>
+                            <td>
+                                @if (s.EndedAtUtc.HasValue)
+                                {
+                                    <span data-utc="@s.EndedAtUtc.Value.ToString("O")">@s.EndedAtUtc.Value.ToString("u")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(s.Status == SmartAttendance.Models.AttendanceSessionStatus.Active ? "bg-success" : "bg-secondary")">
+                                    @s.Status
+                                </span>
+                            </td>
+                            <td>@s.PresentCount / @s.EnrolledCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

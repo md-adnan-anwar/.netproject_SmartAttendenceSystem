@@ -1,0 +1,78 @@
+@model IEnumerable<SmartAttendance.Models.ViewModels.StudentActiveSessionViewModel>
+@{
+    ViewData["Title"] = "Active Sessions";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Active Sessions</h2>
+        <p class="text-muted mb-0">Live attendance sessions currently open for your enrolled subjects.</p>
+    </div>
+    <a asp-action="Scan" class="btn btn-primary">Open QR Scanner</a>
+</div>
+
+<div class="sa-card p-4">
+    @if (!Model.Any())
+    {
+        <div class="sa-empty-state">
+            <h5>No active sessions</h5>
+            <p class="mb-3">Check back when your faculty starts an attendance session in class.</p>
+            <a asp-action="History" class="btn btn-outline-primary">View Past Attendance</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Started</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@s.SubjectCode - @s.SubjectName</div>
+                                <div class="small text-muted">@s.CourseName</div>
+                            </td>
+                            <td>@s.FacultyName</td>
+                            <td><span data-utc="@s.StartedAtUtc.ToString("O")">@s.StartedAtUtc.ToString("u")</span></td>
+                            <td>
+                                @if (s.AlreadyMarked)
+                                {
+                                    <span class="badge bg-success">Marked</span>
+                                    @if (s.MarkedAtUtc.HasValue)
+                                    {
+                                        <span class="small text-muted ms-1" data-utc="@s.MarkedAtUtc.Value.ToString("O")" data-utc-format="time"></span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Pending Scan</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (s.AlreadyMarked)
+                                {
+                                    <a asp-action="Confirmation" asp-route-sessionId="@s.SessionId" class="btn btn-sm btn-outline-success">
+                                        View Receipt
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-action="Scan" class="btn btn-sm btn-primary">Scan QR</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

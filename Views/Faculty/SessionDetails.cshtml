@@ -1,0 +1,129 @@
+@model SmartAttendance.Models.ViewModels.FacultySessionDetailsViewModel
+@{
+    ViewData["Title"] = "Session Details";
+    int totalEnrolled = Model.PresentStudents.Count + Model.AbsentStudents.Count;
+    double pct = totalEnrolled > 0 ? Math.Round((double)Model.PresentStudents.Count / totalEnrolled * 100, 1) : 0;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">@Model.SubjectCode - @Model.SubjectName</h2>
+        <p class="text-muted mb-0">
+            Session #@Model.SessionId &middot; @Model.CourseName &middot;
+            Started: <span data-utc="@Model.StartedAtUtc.ToString("O")">@Model.StartedAtUtc.ToString("u")</span>
+            @if (Model.EndedAtUtc.HasValue)
+            {
+                <span>&middot; Ended: <span data-utc="@Model.EndedAtUtc.Value.ToString("O")">@Model.EndedAtUtc.Value.ToString("u")</span></span>
+            }
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportSessionCsv" asp-route-id="@Model.SessionId" class="btn btn-primary">Export CSV</a>
+        @if (Model.Status == SmartAttendance.Models.AttendanceSessionStatus.Active)
+        {
+            <a asp-action="LiveSession" asp-route-id="@Model.SessionId" class="btn btn-success">Open Live QR</a>
+        }
+        <a asp-action="Sessions" class="btn btn-outline-secondary">Back to History</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Present</div>
+            <div class="sa-stat-value text-success">@Model.PresentStudents.Count</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Absent</div>
+            <div class="sa-stat-value text-danger">@Model.AbsentStudents.Count</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Attendance Rate</div>
+            <div class="sa-stat-value">@pct.ToString("0.0")%</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="sa-card p-4 h-100">
+            <h5 class="sa-page-title text-success mb-3">Present Students (@Model.PresentStudents.Count)</h5>
+            @if (!Model.PresentStudents.Any())
+            {
+                <div class="sa-empty-state">
+                    <p class="mb-0">No students marked attendance in this session.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Marked At</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.PresentStudents)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@p.FullName</div>
+                                        <div class="small text-muted">@p.Email</div>
+                                    </td>
+                                    <td>
+                                        @if (p.MarkedAtUtc.HasValue)
+                                        {
+                                            <span data-utc="@p.MarkedAtUtc.Value.ToString("O")" data-utc-format="time">
+                                                @p.MarkedAtUtc.Value.ToString("T")
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="sa-card p-4 h-100">
+            <h5 class="sa-page-title text-danger mb-3">Absent Students (@Model.AbsentStudents.Count)</h5>
+            @if (!Model.AbsentStudents.Any())
+            {
+                <div class="sa-empty-state">
+                    <p class="mb-0">All enrolled students were present!</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Email</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.AbsentStudents)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@a.FullName</td>
+                                    <td class="small text-muted">@a.Email</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

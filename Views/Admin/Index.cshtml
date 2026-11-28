@@ -1,0 +1,149 @@
+@model SmartAttendance.Models.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="sa-page-title mb-1">Admin Dashboard</h2>
+        <p class="text-muted mb-0">System overview, user management, courses, and attendance reports.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="CreateFaculty" class="btn btn-primary">+ Create Faculty</a>
+        <a asp-action="CreateCourse" class="btn btn-outline-primary">+ New Course</a>
+        <a asp-action="CreateSubject" class="btn btn-outline-primary">+ New Subject</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Students</div>
+            <div class="sa-stat-value">@Model.TotalStudents</div>
+            <div class="small text-muted mt-1">@Model.ActiveStudents active</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Faculty</div>
+            <div class="sa-stat-value">@Model.TotalFaculty</div>
+            <div class="small text-muted mt-1">@Model.ActiveFaculty active</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Courses &amp; Subjects</div>
+            <div class="sa-stat-value">@Model.TotalCourses / @Model.TotalSubjects</div>
+            <div class="small text-muted mt-1">Courses / Subjects</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="sa-stat-card">
+            <div class="sa-stat-label">Live Sessions</div>
+            <div class="sa-stat-value">@Model.ActiveSessionsCount</div>
+            <div class="small text-muted mt-1">@Model.TotalAttendanceRecords total marks</div>
+        </div>
+    </div>
+</div>
+
+<h5 class="sa-page-title mb-3">Quick Management</h5>
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-4">
+        <div class="sa-card p-4 h-100 d-flex flex-column">
+            <h5 class="sa-page-title">Manage Faculty</h5>
+            <p class="text-muted small flex-grow-1">Search faculty members, create accounts, view assigned subjects, and activate or deactivate access.</p>
+            <a asp-action="ManageFaculty" class="btn btn-primary align-self-start">View Faculty</a>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="sa-card p-4 h-100 d-flex flex-column">
+            <h5 class="sa-page-title">Manage Students</h5>
+            <p class="text-muted small flex-grow-1">Search registered students, edit details, view enrollments, and toggle account status.</p>
+            <a asp-action="ManageStudents" class="btn btn-primary align-self-start">View Students</a>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="sa-card p-4 h-100 d-flex flex-column">
+            <h5 class="sa-page-title">Courses &amp; Subjects</h5>
+            <p class="text-muted small flex-grow-1">Create courses and subjects, assign faculty members, and enroll students into subjects.</p>
+            <div class="d-flex gap-2">
+                <a asp-action="Courses" class="btn btn-primary">Courses</a>
+                <a asp-action="Subjects" class="btn btn-outline-primary">Subjects</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="sa-card p-4 h-100 d-flex flex-column">
+            <h5 class="sa-page-title">Attendance Sessions</h5>
+            <p class="text-muted small flex-grow-1">Monitor active and closed attendance sessions across all subjects and faculty.</p>
+            <a asp-action="Sessions" class="btn btn-primary align-self-start">View Sessions</a>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="sa-card p-4 h-100 d-flex flex-column">
+            <h5 class="sa-page-title">Attendance Reports</h5>
+            <p class="text-muted small flex-grow-1">Filter attendance records by student, faculty, subject, and date range with overall statistics.</p>
+            <a asp-action="Reports" class="btn btn-primary align-self-start">View Reports</a>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="sa-card p-4 h-100 d-flex flex-column">
+            <h5 class="sa-page-title">Student Login QR</h5>
+            <p class="text-muted small flex-grow-1">Display, download, or print the permanent QR code that opens the Student Login portal on mobile.</p>
+            <a asp-action="StudentLoginQr" class="btn btn-primary align-self-start">Manage Permanent QR</a>
+        </div>
+    </div>
+</div>
+
+<div class="sa-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="sa-page-title mb-0">Recent Attendance Sessions</h5>
+        <a asp-action="Sessions" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    @if (!Model.RecentSessions.Any())
+    {
+        <div class="sa-empty-state">
+            <p class="mb-0">No attendance sessions have been started yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Faculty</th>
+                        <th>Started</th>
+                        <th>Status</th>
+                        <th>Attendance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.RecentSessions)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-semibold">@s.SubjectCode</span> - @s.SubjectName
+                                <div class="small text-muted">@s.CourseName</div>
+                            </td>
+                            <td>@s.FacultyName</td>
+                            <td><span data-utc="@s.StartedAtUtc.ToString("O")">@s.StartedAtUtc.ToString("u")</span></td>
+                            <td>
+                                @if (s.Status == SmartAttendance.Models.AttendanceSessionStatus.Active)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Closed</span>
+                                }
+                            </td>
+                            <td>@s.PresentCount / @s.EnrolledCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

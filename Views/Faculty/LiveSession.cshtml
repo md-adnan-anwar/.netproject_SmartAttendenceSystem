@@ -1,0 +1,232 @@
+@model SmartAttendance.Models.ViewModels.FacultyLiveSessionViewModel
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Live QR Session";
+    var antiForgeryToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge bg-success mb-1">LIVE SESSION #@Model.SessionId</span>
+        <h2 class="sa-page-title mb-1">@Model.SubjectCode - @Model.SubjectName</h2>
+        <p class="text-muted mb-0">
+            @Model.CourseName &middot; Started:
+            <span data-utc="@Model.StartedAtUtc.ToString("O")">@Model.StartedAtUtc.ToString("u")</span>
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <span>&middot; @Model.Notes</span>
+            }
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="MySubjects" class="btn btn-outline-secondary">Back to Subjects</a>
+        <form asp-action="StopSession" method="post"
+              onsubmit="return confirm('Stop this attendance session? Students will no longer be able to scan.');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.SessionId" />
+            <button type="submit" class="btn btn-danger">Stop Session</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="sa-card p-4 text-center h-100">
+            <h5 class="sa-page-title mb-1">Dynamic Attendance QR</h5>
+            <p class="text-muted small mb-3">
+                Rotates automatically every <strong>@Model.QrIntervalSeconds seconds</strong>.
+            </p>
+
+            <div class="sa-qr-frame mb-3">
+                <div id="qrContainer"></div>
+            </div>
+
+            <div class="mb-2">
+                <span class="small text-muted">Next refresh in:</span>
+                <span id="countdownText" class="fw-bold text-primary">@Model.QrIntervalSeconds s</span>
+            </div>
+
+            <div class="progress mb-3" style="height: 8px;">
+                <div id="countdownBar" class="progress-bar bg-primary" role="progressbar" style="width: 100%;"></div>
+            </div>
+
+            <div id="qrStatusAlert" class="alert alert-danger d-none small text-start"></div>
+
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <button type="button" id="refreshQrBtn" class="btn btn-outline-primary btn-sm">
+                    Rotate QR Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="sa-card p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="sa-page-title mb-0">Live Attendance List</h5>
+                    <small class="text-muted">Auto-updates every 3 seconds</small>
+                </div>
+                <span class="badge bg-primary fs-6" id="attendanceCounter">
+                    0 / @Model.EnrolledCount Present
+                </span>
+            </div>
+
+            <div id="attendeesEmpty" class="sa-empty-state">
+                <p class="mb-0">Waiting for enrolled students to scan the QR code...</p>
+            </div>
+
+            <div class="table-responsive d-none" id="attendeesTableWrap">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student</th>
+                            <th>Email</th>
+                            <th>Marked At</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendeesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/qrcodejs/qrcode.min.js"></script>
+    <script>
+        (function () {
+            const rotateUrl = '@Url.Action("RotateQrToken", "Faculty", new { id = Model.SessionId })';
+            const pollUrl = '@Url.Action("LiveAttendees", "Faculty", new { id = Model.SessionId })';
+            const sessionDetailsUrl = '@Url.Action("SessionDetails", "Faculty", new { id = Model.SessionId })';
+            const verifyAttendancePath = '@Url.Action("VerifyAttendance", "Student")';
+            const resolvedBaseUrl = '@(ViewBag.BaseUrl ?? "")';
+            const csrfToken = '@antiForgeryToken';
+            const intervalSeconds = @Model.QrIntervalSeconds;
+
+            const qrContainer = document.getElementById('qrContainer');
+            const countdownText = document.getElementById('countdownText');
+            const countdownBar = document.getElementById('countdownBar');
+            const qrStatusAlert = document.getElementById('qrStatusAlert');
+            const refreshBtn = document.getElementById('refreshQrBtn');
+
+            const attendanceCounter = document.getElementById('attendanceCounter');
+            const attendeesEmpty = document.getElementById('attendeesEmpty');
+            const attendeesTableWrap = document.getElementById('attendeesTableWrap');
+            const attendeesBody = document.getElementById('attendeesBody');
+
+            let remaining = intervalSeconds;
+            let qrInstance = null;
+
+            function renderQr(tokenText) {
+                qrContainer.innerHTML = '';
+                if (typeof QRCode === 'undefined') {
+                    qrStatusAlert.textContent = 'QR library could not load. Check internet connection or reload page.';
+                    qrStatusAlert.classList.remove('d-none');
+                    return;
+                }
+                qrInstance = new QRCode(qrContainer, {
+                    text: tokenText,
+                    width: 320,
+                    height: 320,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            }
+
+            async function rotateToken() {
+                qrStatusAlert.classList.add('d-none');
+                try {
+                    const resp = await fetch(rotateUrl, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+
+                    if (!resp.ok) {
+                        const err = await resp.json().catch(() => ({}));
+                        throw new Error(err.message || 'Unable to generate QR token.');
+                    }
+
+                    const data = await resp.json();
+                    const baseOrigin = (resolvedBaseUrl || window.location.origin).replace(/\/+$/, '');
+                    const attendanceUrl = `${baseOrigin}${verifyAttendancePath}?token=${encodeURIComponent(data.token)}`;
+                    renderQr(attendanceUrl);
+                    remaining = data.intervalSeconds || intervalSeconds;
+                    updateCountdownUi();
+                } catch (e) {
+                    qrStatusAlert.textContent = e.message;
+                    qrStatusAlert.classList.remove('d-none');
+                }
+            }
+
+            function updateCountdownUi() {
+                countdownText.textContent = remaining + ' s';
+                const pct = Math.max(0, Math.min(100, (remaining / intervalSeconds) * 100));
+                countdownBar.style.width = pct + '%';
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            async function pollAttendees() {
+                try {
+                    const resp = await fetch(pollUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+
+                    if (data.status !== 'Active') {
+                        window.location.href = sessionDetailsUrl;
+                        return;
+                    }
+
+                    attendanceCounter.textContent = data.presentCount + ' / ' + data.enrolledCount + ' Present';
+
+                    if (!data.attendees || data.attendees.length === 0) {
+                        attendeesEmpty.classList.remove('d-none');
+                        attendeesTableWrap.classList.add('d-none');
+                        return;
+                    }
+
+                    attendeesEmpty.classList.add('d-none');
+                    attendeesTableWrap.classList.remove('d-none');
+
+                    attendeesBody.innerHTML = data.attendees.map((a, idx) => {
+                        return `<tr>
+                            <td>${idx + 1}</td>
+                            <td class="fw-semibold">${escapeHtml(a.fullName)}</td>
+                            <td class="small text-muted">${escapeHtml(a.email)}</td>
+                            <td><span data-utc="${escapeHtml(a.markedAtUtc)}" data-utc-format="time"></span></td>
+                        </tr>`;
+                    }).join('');
+
+                    window.formatLocalTimes(attendeesBody);
+                } catch {
+                    // Ignore transient polling errors
+                }
+            }
+
+            refreshBtn.addEventListener('click', rotateToken);
+
+            rotateToken();
+            setInterval(function () {
+                remaining--;
+                if (remaining <= 0) {
+                    rotateToken();
+                } else {
+                    updateCountdownUi();
+                }
+            }, 1000);
+
+            pollAttendees();
+            setInterval(pollAttendees, 3000);
+        })();
+    </script>
+}
